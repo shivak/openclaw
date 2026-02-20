@@ -65,6 +65,7 @@ import {
   buildZaiModelDefinition,
   buildMoonshotModelDefinition,
   buildXaiModelDefinition,
+  XAI_EXTRA_MODELS,
   MISTRAL_BASE_URL,
   MISTRAL_DEFAULT_MODEL_ID,
   QIANFAN_BASE_URL,
@@ -390,6 +391,9 @@ export function applyHuggingfaceConfig(cfg: OpenClawConfig): OpenClawConfig {
  * xAI supports two API modes:
  * - openai-completions (default, chat completions API)
  * - openai-responses (Responses API with native web_search, x_search, code_execution tools)
+ *
+ * Registers grok-4 (default), grok-3, grok-3-fast, grok-3-mini, grok-3-mini-fast,
+ * and grok-2-1212 so all Grok generations work in sub-agents without silent crashes.
  */
 export function applyXaiProviderConfig(cfg: OpenClawConfig): OpenClawConfig {
   const models = { ...cfg.agents?.defaults?.models };
@@ -400,12 +404,12 @@ export function applyXaiProviderConfig(cfg: OpenClawConfig): OpenClawConfig {
 
   const defaultModel = buildXaiModelDefinition();
 
-  return applyProviderConfigWithDefaultModel(cfg, {
+  return applyProviderConfigWithDefaultModels(cfg, {
     agentModels: models,
     providerId: "xai",
     api: "openai-completions",
     baseUrl: XAI_BASE_URL,
-    defaultModel,
+    defaultModels: [defaultModel, ...XAI_EXTRA_MODELS],
     defaultModelId: XAI_DEFAULT_MODEL_ID,
   });
 }
@@ -418,6 +422,7 @@ export function applyXaiConfig(cfg: OpenClawConfig): OpenClawConfig {
 /**
  * Apply xAI provider configuration using the Responses API mode.
  * This enables native xAI server-side tools (web_search, x_search, code_execution).
+ * Registers the same full set of Grok models as applyXaiProviderConfig.
  */
 export function applyXaiResponsesApiConfig(cfg: OpenClawConfig): OpenClawConfig {
   const models = { ...cfg.agents?.defaults?.models };
@@ -428,12 +433,12 @@ export function applyXaiResponsesApiConfig(cfg: OpenClawConfig): OpenClawConfig 
 
   const defaultModel = buildXaiModelDefinition();
 
-  return applyProviderConfigWithDefaultModel(cfg, {
+  return applyProviderConfigWithDefaultModels(cfg, {
     agentModels: models,
     providerId: "xai",
     api: "openai-responses",
     baseUrl: XAI_BASE_URL,
-    defaultModel,
+    defaultModels: [defaultModel, ...XAI_EXTRA_MODELS],
     defaultModelId: XAI_DEFAULT_MODEL_ID,
   });
 }
