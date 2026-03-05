@@ -21,6 +21,10 @@ describe("isModernModelRef — xAI Grok families", () => {
     expect(isModernModelRef({ provider: "xai", id: "grok-2-vision-1212" })).toBe(true);
   });
 
+  it("recognises grok-code-* variants", () => {
+    expect(isModernModelRef({ provider: "xai", id: "grok-code-fast-1" })).toBe(true);
+  });
+
   it("rejects non-xai providers", () => {
     expect(isModernModelRef({ provider: "openai", id: "grok-3" })).toBe(false);
     expect(isModernModelRef({ provider: "anthropic", id: "grok-4" })).toBe(false);
