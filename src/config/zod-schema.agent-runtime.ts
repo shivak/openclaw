@@ -744,8 +744,11 @@ export const AgentEntrySchema = z
   })
   .strict();
 
+const XaiServerToolIdSchema = z.enum(["web_search", "x_search", "code_interpreter"]);
+
 export const ToolsSchema = z
   .object({
+    serverTools: z.array(XaiServerToolIdSchema).optional(),
     ...CommonToolPolicyFields,
     web: ToolsWebSchema,
     media: ToolsMediaSchema,

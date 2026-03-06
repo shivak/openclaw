@@ -3,6 +3,7 @@ import type { SimpleStreamOptions } from "@mariozechner/pi-ai";
 import { streamSimple } from "@mariozechner/pi-ai";
 import type { ThinkLevel } from "../../auto-reply/thinking.js";
 import type { OpenClawConfig } from "../../config/config.js";
+import type { XaiServerToolId } from "../../config/types.tools.js";
 import { log } from "./logger.js";
 
 const OPENROUTER_APP_HEADERS: Record<string, string> = {
@@ -853,6 +854,47 @@ function createZaiToolStreamWrapper(
 }
 
 /**
+ * Create a streamFn wrapper that injects xAI server tool definitions into the request.
+ * Server tools run on xAI infrastructure (Responses API); no client execution needed.
+ */
+function createXaiServerToolsWrapper(
+  baseStreamFn: StreamFn | undefined,
+  serverTools: XaiServerToolId[],
+): StreamFn {
+  const underlying = baseStreamFn ?? streamSimple;
+  const defs = serverTools.map((type) => ({ type }));
+  return (model, context, options) => {
+    const originalOnPayload = options?.onPayload;
+    return underlying(model, context, {
+      ...options,
+      onPayload: (payload) => {
+        if (payload && typeof payload === "object" && defs.length > 0) {
+          const p = payload as Record<string, unknown>;
+          const existing = Array.isArray(p.tools) ? p.tools : [];
+          p.tools = [...existing, ...defs];
+        }
+        originalOnPayload?.(payload);
+      },
+    });
+  };
+}
+
+function resolveXaiServerTools(
+  cfg: OpenClawConfig | undefined,
+  provider: string,
+): XaiServerToolId[] | undefined {
+  if (provider !== "xai") {
+    return undefined;
+  }
+  const arr = cfg?.tools?.serverTools;
+  if (!Array.isArray(arr) || arr.length === 0) {
+    return undefined;
+  }
+  const valid = new Set<string>(["web_search", "x_search", "code_interpreter"]);
+  return arr.filter((t): t is XaiServerToolId => typeof t === "string" && valid.has(t));
+}
+
+/**
  * Apply extra params (like temperature) to an agent's streamFn.
  * Also adds OpenRouter app attribution headers when using the OpenRouter provider.
  *
@@ -954,6 +996,14 @@ export function applyExtraParamsToAgent(
       log.debug(`enabling Z.AI tool_stream for ${provider}/${modelId}`);
       agent.streamFn = createZaiToolStreamWrapper(agent.streamFn, true);
     }
+  }
+
+  // Inject xAI server-side tools (web_search, x_search, code_interpreter) for
+  // xAI Responses API when configured via tools.serverTools.
+  const serverTools = resolveXaiServerTools(cfg, provider);
+  if (serverTools?.length) {
+    log.debug(`injecting xAI server tools for ${provider}/${modelId}: ${serverTools.join(", ")}`);
+    agent.streamFn = createXaiServerToolsWrapper(agent.streamFn, serverTools);
   }
 
   // Guard Google payloads against invalid negative thinking budgets emitted by

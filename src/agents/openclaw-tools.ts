@@ -74,8 +74,13 @@ export function createOpenClawTools(options?: {
   senderIsOwner?: boolean;
   /** Ephemeral session UUID — regenerated on /new and /reset. */
   sessionId?: string;
+  /** Model provider; when "xai" with serverTools, client tools are skipped. */
+  modelProvider?: string;
 }): AnyAgentTool[] {
   const workspaceDir = resolveWorkspaceRoot(options?.workspaceDir);
+  const serverTools = options?.config?.tools?.serverTools ?? [];
+  const skipClientWebSearch =
+    options?.modelProvider === "xai" && serverTools.includes("web_search");
   const imageTool = options?.agentDir?.trim()
     ? createImageTool({
         config: options?.config,
@@ -101,10 +106,12 @@ export function createOpenClawTools(options?: {
         fsPolicy: options?.fsPolicy,
       })
     : null;
-  const webSearchTool = createWebSearchTool({
-    config: options?.config,
-    sandboxed: options?.sandboxed,
-  });
+  const webSearchTool =
+    !skipClientWebSearch &&
+    createWebSearchTool({
+      config: options?.config,
+      sandboxed: options?.sandboxed,
+    });
   const webFetchTool = createWebFetchTool({
     config: options?.config,
     sandboxed: options?.sandboxed,

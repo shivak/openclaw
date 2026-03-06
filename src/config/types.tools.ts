@@ -427,7 +427,18 @@ export type MemorySearchConfig = {
   };
 };
 
+/**
+ * xAI server-side tool identifiers (run on xAI infrastructure via the Responses API).
+ * When set, client-side equivalents (web_search, web_fetch) are skipped for xAI.
+ */
+export type XaiServerToolId = "web_search" | "x_search" | "code_interpreter";
+
 export type ToolsConfig = {
+  /**
+   * xAI server-side tools to enable. When provider is xAI and api is openai-responses,
+   * these are injected into the API request; client-side web_search/web_fetch are skipped.
+   */
+  serverTools?: XaiServerToolId[];
   /** Base tool profile applied before allow/deny lists. */
   profile?: ToolProfileId;
   allow?: string[];
